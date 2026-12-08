@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIDE K-Factor Picker and Elo Change Calculator</title>
+<meta name="description" content="A small in-browser tool that picks the FIDE K-factor for a player and computes the Elo rating change after a game, with the 400-point cap.">
+<style>
+body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#1a1a1a}
+fieldset{border:1px solid #bbb;border-radius:8px;margin-bottom:1rem}
+label{display:block;margin:.5rem 0}
+input[type=number],select{padding:.3rem;width:8rem}
+button{padding:.5rem 1rem;font-size:1rem;cursor:pointer}
+#out{background:#f3f6f4;border-radius:8px;padding:1rem;margin-top:1rem}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.3rem .6rem}
+</style>
+</head>
+<body>
+<h1>FIDE K-Factor Picker</h1>
+<p>Enter a player's situation and one game result. The tool chooses the FIDE K-factor and calculates the new rating.</p>
+<form id="f">
+<fieldset><legend>Player</legend>
+<label>Current rating <input type="number" id="ra" value="1500" min="0" max="3000"></label>
+<label>Rated games played so far <input type="number" id="games" value="50" min="0"></label>
+<label><input type="checkbox" id="junior"> Under 18 years old</label>
+<label><input type="checkbox" id="peak"> Has ever had a published rating of 2400 or higher</label>
+</fieldset>
+<fieldset><legend>Game</legend>
+<label>Opponent rating <input type="number" id="rb" value="1600" min="0" max="3000"></label>
+<label>Result <select id="s"><option value="1">Win</option><option value="0.5">Draw</option><option value="0">Loss</option></select></label>
+</fieldset>
+<button type="submit">Calculate</button>
+</form>
+<div id="out" aria-live="polite">Press Calculate.</div>
+
+<h2>How to use this tool</h2>
+<p>Type your current rating, how many rated games you have played, and tick the boxes that apply: under 18, or ever rated 2400 or more. Then enter your opponent's rating and the result. The tool applies the FIDE rules: K is 40 for a player with fewer than 30 rated games, and for a player under 18 whose rating is below 2300; K is 20 for everyone else until a rating of 2400 has been reached, and K is 10 from then on. The rating difference is capped at 400 points, then the expected score is E = 1 / (1 + 10^((Rb - Ra)/400)) and the new rating is Ra + K(S - E). Everything runs locally in your browser. For a fuller calculator with explanations, see <a href="https://chessmovecalc.com/blog/chesscom-vs-lichess-vs-fide-ratings/">how FIDE K-factors differ from online ratings</a>. I built ChessMoveCalc, and this page is a small companion to it. The numbers are for learning and planning, not official ratings.</p>
+
+<script>
+function pickK(games, junior, rating, peak){
+  if (games < 30) return 40;
+  if (junior && rating < 2300) return 40;
+  if (peak) return 10;
+  return 20;
+}
+document.getElementById('f').addEventListener('submit', function(e){
+  e.preventDefault();
+  var ra=+document.getElementById('ra').value, rb=+document.getElementById('rb').value;
+  var games=+document.getElementById('games').value, s=+document.getElementById('s').value;
+  var junior=document.getElementById('junior').checked, peak=document.getElementById('peak').checked;
+  var k=pickK(games,junior,ra,peak);
+  var d=Math.max(-400,Math.min(400,rb-ra));
+  var E=1/(1+Math.pow(10,d/400));
+  var delta=k*(s-E);
+  document.getElementById('out').innerHTML=
+   '<table><tr><th>K-factor</th><td>'+k+'</td></tr><tr><th>Expected score</th><td>'+E.toFixed(3)+'</td></tr><tr><th>Rating change</th><td>'+(delta>=0?'+':'')+delta.toFixed(1)+'</td></tr><tr><th>New rating</th><td>'+(ra+delta).toFixed(1)+'</td></tr></table>';
+});
+</script>
+</body>
+</html>
